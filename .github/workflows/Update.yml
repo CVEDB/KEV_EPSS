@@ -1,19 +1,21 @@
-name: Update Notebook
+name: Update KEV EPSS
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
   schedule: 
-    - cron: "0 */12 * * *" 
+    - cron: "0 0 * * *" 
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v3
-    - uses: actions/setup-python@v4
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
-        python-version: '3.13'
+        python-version: '3.10'
         architecture: 'x64'
     - name: Install library and other requirements
       run: |
@@ -21,19 +23,20 @@ jobs:
         pip install -r requirements.txt 
     - name: Run Notebooks
       env:
-        GH_TOKEN:  ${{ secrets.ORG_REPO_TOKEN }}
+        GH_TOKEN:  ${{ secrets.GH_TOKEN }}
       run: |
  
-        wget https://nvd.nist.gov/feeds/json/cve/1.1/nvdcve-1.1-{2002..2023}.json.zip 
+        wget https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{2002..2025}.json.zip 
         unzip -o "*.zip" 
-        wget https://epss.cyentia.com/epss_scores-current.csv.gz
+        wget https://epss.empiricalsecurity.com/epss_scores-current.csv.gz
         gzip -d epss_scores-current.csv.gz   
-         jupyter nbconvert --ExecutePreprocessor.timeout=-1 --to notebook --inplace --execute KEV-EPSS.ipynb
-         rm *.json
-         rm *.zip
-         rm epss_scores-current.csv
+        jupyter nbconvert --ExecutePreprocessor.timeout=-1 --to notebook --inplace --execute KEV-EPSS.ipynb
+        rm *.json
+        rm *.zip
+        rm epss_scores-current.csv
     - name: Commit changes
-      uses: EndBug/add-and-commit@v9
+      if: github.event_name != 'pull_request'
+      uses: EndBug/add-and-commit@v11
       with:
           default_author: github_actions
       env:
